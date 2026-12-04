@@ -1,0 +1,148 @@
+---
+title: "How much more data do you need to cut the sampling error in half?"
+subtitle: Leah Ye (xsj9tt)
+format:
+  html:
+    theme: minty
+    embed-resources: true
+jupyter: python3
+---
+
+As the weather gets colder, more people are visiting the clinic because of the sickness. The clinic is concerned about the wait times for patients and wants to estimate the mean wait time. The clinic has historical data that suggests that the wait times follow a gamma distribution with a shape parameter of 2 and a scale parameter of 7.5. The clinic wants to determine how many patients they need to sample in order to estimate the mean wait time with a certain level of precision. This way they can make informed decisions about staffing and scheduling to reduce wait times for patients.
+
+Gamma distrubtion is a continuous probability distribution that is often used to model waiting times or the time until an event occurs. It is defined by two parameters: the shape parameter (k) and the scale parameter (θ). The shape parameter determines the shape of the distribution, while the scale parameter determines the spread of the distribution. In this case, the clinic's historical data suggests that the wait times follow a gamma distribution with a shape parameter of 2 and a scale parameter of 7.5.
+
+Technical terms to know:
+|Term|Definition|
+|---|---|
+|Sampling mean|The average of the sample data points, which is used to estimate the population mean|
+|Sampling error|The difference between the sample estimate and the true population parameter|
+
+The target of estimation is the mean or average wait time, which is given by the formula: mean = shape * scale. In this case, the true mean wait time is 2 * 7.5 = 15 minutes.
+
+# Set up
+We can start by simulating the wait times for patients in the clinic using the gamma distribution with the specified parameters. We will generate random samples of wait times and visualize the distribution of these wait times to understand how they vary.
+```{python}
+# Import libraries
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from scipy import stats
+
+rng = np.random.default_rng(20261203)  # set random seed for reproducibility
+
+shape, scale = 2, 7.5  # shape and scale parameters for the gamma distribution
+mu_true = stats.gamma(a=shape, scale=scale).mean()  # true mean wait time
+
+```
+We will create a draw of 1000 random samples from the gamma distribution and plot the histogram of these samples along with the true probability density function (PDF) of the gamma distribution. This will help us visualize how the wait times are distributed and how they compare to the theoretical distribution.
+```{python}
+
+draws = rng.gamma(shape, scale, size=1000)  # generate 1000 random draws from the gamma distribution
+x = np.linspace(0, 70, 100_000)  # create an array of x values for plotting the PDF
+
+# linspace is used to create an array of evenly spaced values between 0 and 70, with a total of 100 thousand points. This is done to ensure that the PDF is plotted smoothly and accurately over the range of interest.
+
+plt.close()
+plt.hist(draws, bins=60, density=True, alpha=0.5, color='blue', label='Histogram of draws')
+plt.plot(x, stats.gamma.pdf(x, a=shape, scale=scale), color='red', label='True PDF')
+plt.xlabel('Wait Time (minutes)')
+plt.ylabel('Density')
+plt.title('Distribution of Wait Times')
+plt.legend()
+plt.show()
+```
+
+Creating a sample of size 100 from the gamma distribution and calculating the sample mean and standard deviation:
+```{python}
+sim1 = rng.gamma(shape, scale, size=100)  # sample size of 100
+
+sim1.mean(), sim1.std(ddof=1)  # calculate sample mean and standard deviation
+```
+
+```{python}
+def sim_errors(n, R = 2000, estimator = np.mean, truth = mu_true):
+    """
+    Simulate sampling errors for a given sample size n.
+    
+    Parameters:
+    n (int): Sample size
+    R (int): Number of simulations
+    estimator (function): Estimator function to apply to each sample
+    truth (float): True value of the parameter being estimated
+    
+    Returns:
+    errors (np.ndarray): Array of sampling errors
+    """
+    errors = np.zeros(R)
+    
+    for i in range(R):
+        sample = rng.gamma(shape, scale, size=n)
+        estimate = estimator(sample, axis = 0)
+        errors[i] = estimate - truth
+        
+    return errors
+```
+We set our R to 2000, 
+
+Sampling errors for different sample sizes can be visualized using histograms. The following code generates histograms of sampling errors for sample sizes of 10, 100, and 1000.
+```{python}
+plt.close()
+for n in [10, 100, 1000]:
+    plt.hist(sim_errors(n), bins=30, density=True, alpha=0.5, label=f'n={n}')
+plt.xlabel('Sampling Error')
+plt.ylabel('Density')
+plt.title('Distribution of Sampling Errors')
+plt.legend()
+plt.show()
+```
+As n increases, the distribution of sampling errors becomes narrower and more concentrated around zero, indicating that larger sample sizes lead to more accurate estimates of the mean wait time.
+
+Mean Squared Error (MSE) versus sample size can be visualized using a line plot. The following code calculates the MSE for different sample sizes and plots the results.
+```{python}
+n_values = 10*2**np.arange(10)  # sample sizes from 10 to 100000
+
+results = []
+for n in n_values:
+    errors = sim_errors(n)
+    results.append({
+        'n': n,
+        'MSE': np.mean(errors**2)
+    })
+results_df = pd.DataFrame(results)
+results_df
+```
+Relationship between sample size and MSE can be visualized using a line plot. The following code generates a plot of MSE versus sample size. In the usual scale, the relationship may not be very clear, especially when the values span several orders of magnitude. Therefore, we will also create a plot with logarithmic scales for both axes to better visualize the relationship.
+```{python}
+plt.close()
+plt.plot(results_df['n'], results_df['MSE'], marker='o')
+plt.xlabel('Sample Size')
+plt.ylabel('Mean Squared Error (units in squared minutes)')
+plt.title('MSE versus Sample Size')
+plt.show()
+```
+Logging the axes can help visualize the relationship between sample size and MSE more clearly, especially when the values span several orders of magnitude. The following code modifies the previous plot to use logarithmic scales for both axes.
+```{python}
+plt.close()
+plt.plot(results_df['n'], results_df['MSE'], marker='o', label='Simulated MSE')
+plt.xscale('log')
+plt.yscale('log')
+plt.xlabel('Sample Size (log scale)')
+plt.ylabel('Mean Squared Error')
+plt.title('MSE versus Sample Size')
+plt.legend()
+plt.show()
+```
+You can see that by logging the axes, the relationship between sample size and MSE becomes more apparent. As the sample size increases, the MSE decreases, indicating that larger sample sizes lead to more accurate estimates of the mean wait time.
+
+Take-home message: Answering "How much more data do you need to cut the sampling error in half?" can be answered by looking at the log-log plot. The slope of the line indicates that to cut the sampling error in half, you need to increase the sample size by a factor of 4. This means that if you want to reduce the sampling error by half, you need to collect four times as much data.
+```{python}
+slope, intercept = np.polyfit(np.log(results_df['n']), np.log(results_df['MSE']), 1)
+slope   # should be close to -1
+```
+
+```{python}
+#import image
+import matplotlib.pyplot as plt
+image = plt.imread('clinic_waiting_cat.jpg')
+```
