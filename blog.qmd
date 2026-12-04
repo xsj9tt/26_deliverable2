@@ -7,16 +7,18 @@ format:
     embed-resources: true
 jupyter: python3
 ---
+If you 
 
-As the weather gets colder, more people are visiting the clinic because of the sickness. The clinic is concerned about the wait times for patients and wants to estimate the mean wait time. The clinic has historical data that suggests that the wait times follow a gamma distribution with a shape parameter of 2 and a scale parameter of 7.5. The clinic wants to determine how many patients they need to sample in order to estimate the mean wait time with a certain level of precision. This way they can make informed decisions about staffing and scheduling to reduce wait times for patients.
-
+We will be using the gamma distribution as our example to model the wait times for patients in a clinic.
 Gamma distrubtion is a continuous probability distribution that is often used to model waiting times or the time until an event occurs. It is defined by two parameters: the shape parameter (k) and the scale parameter (θ). The shape parameter determines the shape of the distribution, while the scale parameter determines the spread of the distribution. In this case, the clinic's historical data suggests that the wait times follow a gamma distribution with a shape parameter of 2 and a scale parameter of 7.5.
 
 Technical terms to know:
-|Term|Definition|
-|---|---|
-|Sampling mean|The average of the sample data points, which is used to estimate the population mean|
-|Sampling error|The difference between the sample estimate and the true population parameter|
+| Term | Definition |
+|---------|:----:|
+| Sample size | The number of outcomes in a sample |
+| Sampling mean | The average of the sample data points, which is used to estimate the population mean |
+| Sampling error | The difference between the sample estimate and the true population parameter |
+
 
 The target of estimation is the mean or average wait time, which is given by the formula: mean = shape * scale. In this case, the true mean wait time is 2 * 7.5 = 15 minutes.
 
@@ -53,13 +55,14 @@ plt.legend()
 plt.show()
 ```
 
-Creating a sample of size 100 from the gamma distribution and calculating the sample mean and standard deviation:
+Creating one sample run for the size of 100
+a sample of size 100 from the gamma distribution and calculating the sample mean and standard deviation:
 ```{python}
 sim1 = rng.gamma(shape, scale, size=100)  # sample size of 100
 
-sim1.mean(), sim1.std(ddof=1)  # calculate sample mean and standard deviation
+sim1.mean() - mu_true # calculate the sampling error for this sample
 ```
-
+Repeat this process 2000 times so we can getthe distribution os error.
 ```{python}
 def sim_errors(n, R = 2000, estimator = np.mean, truth = mu_true):
     """
@@ -77,7 +80,7 @@ def sim_errors(n, R = 2000, estimator = np.mean, truth = mu_true):
     errors = np.zeros(R)
     
     for i in range(R):
-        sample = rng.gamma(shape, scale, size=n)
+        sample = rng.gamma(shape, scale, size=(R, n))
         estimate = estimator(sample, axis = 0)
         errors[i] = estimate - truth
         
@@ -96,7 +99,7 @@ plt.title('Distribution of Sampling Errors')
 plt.legend()
 plt.show()
 ```
-As n increases, the distribution of sampling errors becomes narrower and more concentrated around zero, indicating that larger sample sizes lead to more accurate estimates of the mean wait time.
+As n increases, the distribution of sampling errors becomes narrower and more concentrated around zero, and shows that larger sample sizes lead to more accurate estimates of the mean wait time.
 
 Mean Squared Error (MSE) versus sample size can be visualized using a line plot. The following code calculates the MSE for different sample sizes and plots the results.
 ```{python}
