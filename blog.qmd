@@ -7,28 +7,43 @@ format:
     embed-resources: true
 jupyter: python3
 ---
+Sometimes you get the question "Are we there yet?" during road trip with family and friends, compared to the
 
 A clinic wants to estimate how long patients usually wait before being seen. They have already collected wait times for 100 patients, but they are concerned about the accuracy of their estimate. They want to know how much more data they need to collect in order to reduce the sampling error by half.
 
 They think that if they doubled the number of patients' data, the error would be halved. But is that true? We will explore this question by simulating the wait times of patients and calculating the sampling error for different sample sizes.
 
 #### Technical terms to know:
-| Term | Definition |
+| Term | Definition | In our scenario |
 |:-----|:-----------|
-| Sample size | The number of outcomes in a sample |
-| Sampling mean | The average of the sample data points, which is used to estimate the true mean |
-| Sampling error | The difference between the sample estimate and the true mean |
-| Mean Squared Error (MSE) | The average of the squared sampling errors, which is used to measure the accuracy of the estimate |
-|True mean [wait time] | The actual average wait time for all patients, which is unknown and what we are estimating |
+| Sample | A portion of observation from a population | The group of patients wait times recorded | 
+| Sample size (n) | The number of observations in a sample | The number of patients wait times recorded in the group |
+| Sample mean | The average of the sample observations, used to estimate the true mean | The average wait time of that group, your estimate |
+| True mean | The actual average of all observations in the population | The average wait time of all patients |
+| Sampling error | The difference between the sample mean (estimate) and the true mean | The difference of our estimated average wait time and the clinic's actual average wait time |
+| Mean Squared Error (MSE) | The average of the squared sampling errors over many samples, used to measure the accuracy of the estimate | Measure of how much our estimated wait differs from the true average wait time |
+| Root Mean Squared Error (RMSE) | The square root of MSE, it converts MSE back into the original units and makes it easier to interpret our regression model | The size of the estimation error, measured in minutes of wait time |
 
 ## How should we model the wait times?
-To model these wait times, we will use the gamma distribution, which is a continuous probability distribution used to represent waiting times or time until an event happens. The gamma distribution is defined by two parameters: the shape parameter (k) lets us know the overall pattern of the distribution, whether it is skewed meaninng a certain number of patients wait for a specific amount of time or symmetric which means the patients have similar wait times, and the scale parameter (θ) lets us know how spread out the wait times are.
+To model patient wait times, we will use the gamma distribution, which is a continuous probability distribution used to represent waiting times or time until an event happens. The continuous probability distrubution simply describes the outcomes that can take on any walue within a range.
 
-In this case, we will use a shape parameter of 2 and a scale parameter of 7.5, which gives us a average wait time of 15 minutes.
+The gamma distribution is defined by two parameters:
+* Shape (k): Controls the overall pattern of the distribution, shows how concentrated or skewed the wait times may be
+* Scale (θ): Controls the spread of the distribution, shows the variability of wait times
 
-Because patient wait times can vary, different samples of 100 patients can give different estimates of the average wait time. We will use simulation to repeatedly generate samples of patient wait times, calculate their averages, and find the error between the averages we found to the true average wait time. 
+In this case, we will assume the clinic's wait times follow a famma distribution with paramters:
+* Shape (k) = 2
+* Scale (θ) = 7.5 minutes 
+
+Some other useful information we can get from the parameters are: 
+| Quantity | Value | What it tells us |
+| Mean E[X] | k x θ = 15 minutes | The average patient wait time is 15 minutes |
+| Variance (β) | k x θ^2 = 112.5 min^2 | Patients wait time variability, for example, a larger numbers tells us that patients wait times are more spread out |
+| Standard Deviation | \sqrt{β} = 10.6 minutes | A patients wait time differs from the mean by 10.6 minutes |
+| Mode | (k-1) x θ = 7.5 minutes | The most common wait time is 7.5 minutes |
 
 ## Setting up the simulation
+Because patient wait times can vary, different samples of 100 patients can produce different estimates of the average wait time. Some may overestimate the true mean and some may underestimate it. To understand how much these estimates can vary, we will measure it through a simulation to repeatedly generate samples and use that to caluclate their averages, and compare those averages to the true mean. This can then let us measure the sampling/estimation error.   
 ```{python}
 # Import libraries
 import numpy as np
@@ -42,7 +57,8 @@ shape, scale = 2, 7.5  # shape and scale parameters for the gamma distribution
 mu_true = stats.gamma(a=shape, scale=scale).mean()  # true mean wait time
 
 ```
-Lets first test our random number generator and the gamma distribution, we will first draw 100,000 random samples from the gamma distribution and plot the histogram of the draws.
+
+Before running our simulation, we will test with a large amount of patient wait times from our gamma distribution and compare them with a histogram. This can show us what the simulated wait times look like and confirm that they have the expected shape. The expected shape should be right-skewed with most wait time being shorter.
 ```{python}
 
 draws = rng.gamma(shape, scale, size=100_000)  # draw 100,000 random samples from the gamma distribution
@@ -57,9 +73,9 @@ plt.title('Distribution of Wait Times')
 plt.legend()
 plt.show()
 ```
-Awesome! You can see that the histogram of the draws matches the gamma distribution (red curve), which tells us the our simulated wait times works. 
+You can see the histogram has the shape we expedected, with most patients having shorter wait times, while a few having longer wait times. 
 
-## Begin simulation 
+## Begin simulation with one sample 
 First, lets recreate the clinic's original sample of 100 patients and look at the the difference from the original to the true (finding the error).
 ```{python}
 sim1 = rng.gamma(shape, scale, size=100)  # testing for one sample of 100 patients' wait times 
@@ -68,7 +84,8 @@ sim1.mean() - mu_true # calculate the sampling error for this sample (which is t
 ```
 The positive value means that the sample overestimated the true mean wait time. 
 
-But, its okay! One sample can't be enough to determine, we can instead repeat this process multiple times to see just how much it varies. Lets try a larger numbers of runs like 2000. The larger the number of runs, the more accurate the distribution of sampling errors. 
+## Simulation with many samples
+While one sample only gives us one possible error, to understand how much sampling error we should expect, we need to repeat the sample multiple times. Here, R will be our number of repitions of samples that will be processed. 
 ```{python}
 def sim_errors(n, R = 2000, estimator = np.mean, truth = mu_true):
     errors = np.zeros(R) # creates an array to store the sampling errors of each simulation run
@@ -81,7 +98,7 @@ def sim_errors(n, R = 2000, estimator = np.mean, truth = mu_true):
     return errors
 ```
 
-We will now compare the distribution of errors for all the sample sizes that we ran. This can let us see how the amount of data can affect the accuracy of our estimates. 
+To see how sample size affects our accuracy in estimates, we compare the sampling error between the different values of n. 
 ```{python}
 plt.close()
 for n in [10, 200, 1000]:  # different sample sizes
@@ -92,10 +109,14 @@ plt.title('Distribution of Sampling Errors')
 plt.legend()
 plt.show()
 ```
-As sample size (n) increases, the distribution of sampling errors becomes more concentrated around 0. Meaning that larger samples have a higher likelihood in being closer to the true mean. 
+As sample size (n) increases, the distribution of sampling errors becomes more concentrated and narrower around 0, meaning that the estimates are closer around the true mean. You can see that when n = 10, there are many errors, with the bars being more spread out, whereas with when n = 200 or 1000 the values are more defined with a better estimate of difference. 
 
+Another thing to notice is how the distributions become more bell-shaped as the sample size increases. While the wait times are right-skewed, the averages of many samples is actually more symmetric. 
+
+## Mean Squared Error 
+However, getting the mean sampling errors may be arise in some confusion. Imagine we have one sample where the usual wait time is +0.5 minutes (meaning it was overestimated) and another one being -0.5 minutes (meaning it was underestimated), when averaged out, this would be misleading since the errors cancel. Which isn't true, so to measure the size of the errors, we square each error and then average the squared values. What was just described is termed as the Mean Squared Error (MSE).
 ```{python}
-n_values = 10*2**np.arange(10)  # sample sizes from 10 to 100000
+n_values = 10*2**np.arange(10) 
 
 results = []
 for n in n_values:
@@ -107,7 +128,9 @@ for n in n_values:
 results_df = pd.DataFrame(results)
 results_df
 ```
+The table shows that MSE decreases as sample size increases. So, with larger sample sizes, it produces more accurate estimates.
 
+Lets see the table in a graph format.
 ```{python}
 plt.close()
 plt.plot(results_df['n'], results_df['MSE'], marker='o')
@@ -116,7 +139,9 @@ plt.ylabel('Mean Squared Error (minutes squared)')
 plt.title('MSE versus Sample Size')
 plt.show()
 ```
-Logging the axes can help visualize the relationship between sample size and MSE more clearly, especially when the values span several orders of magnitude. The following code modifies the previous plot to use logarithmic scales for both axes.
+The plot shows a downward as presented from the table, when the sample size (n) increases, the error decreases with it. 
+
+On the original scale, the curve drops and flattens out near 0. This is difficult to interpret, so we can instead square root the squared, canceling it out reveals the visual and pattern more clearly. 
 ```{python}
 plt.close()
 plt.plot(results_df['n'], results_df['MSE'], marker='o', label='Simulated MSE')
@@ -128,24 +153,25 @@ plt.title('MSE versus Sample Size')
 plt.legend()
 plt.show()
 ```
-You can see that by logging the axes, the relationship between sample size and MSE becomes more apparent. As the sample size increases, the MSE decreases, indicating that larger sample sizes lead to more accurate estimates of the mean wait time.
-
-Lets create an estimator for the 90th percentile of the wait times and see how the MSE changes with sample size. The 90th percentile is a useful measure because it tells us the wait time below which 90% of patients fall, which can be important for understanding patient experience.
-```{python}
-
-
-def q90(samples, axis):
-    return np.quantile(samples, 0.9, axis = axis)
-
-q90_true = stats.gamma(a=shape, scale=scale).ppf(0.9)
-err_q90 = sim_errors(100, estimator = q90, truth = q90_true)
-np.mean(err_q90**2)   # MSE of the sample 90th percentile when n = 100
-```
-
-## What we found
-While you start, the first few patients' wait times can be helpful in estimating the average wait time, but as you collect even more data, the changes aren't as signficant.So when we go from 100 to 200 patients, doubling the data, it won't halve the sampling error.
+The log scale makes the relationship easier to see. Instead of a curved line from the original, the points now fall into a straight line. Referring back to our table, each time the sample size doubles, the MSE is cut in half. Since the error decreases the same as the sample size increases, the relationship would be 1/n. Which as seen from our plot, the straight line represents that with a slope close to -1.  
 
 ## Take home message 
+To cut the estimated error in half, the clinic would need four times as much data, not twice. 
 
+For example, when the clinic doubled its size from 100 to 200 patients the error dropped down to ~29%. But when the size went from 100 to 400 patients, the error reduced down by ~50%. 
+ 
+```{python}
+# comparison between 100 v 200 and 100 v 400
+for n1, n2 in [(100, 200), (100, 400)]:
+    mse1 = np.sqrt(np.mean(sim_errors(n1)**2)) # mse = mean squared error
+    mse2 = np.sqrt(np.mean(sim_errors(n2)**2))
+
+    reduction = (1 - mse2/mse1) * 100
+
+    print(f"{n1} -> {n2}")
+    print(f"Error reduced by: {reduction:.1f}%")
+
+```
+When calculating for the first few patients, this helped with estimation. However, as more data is added on, they contribute less. Because of that the error decreases with the square root of the sample size instead of the sample size. 
 
 ![Now the clinic knows how much more data it needs!](clinic_waiting_cat.jpg){width=300px fig-align="center"}
