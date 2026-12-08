@@ -23,11 +23,11 @@ They think that if they doubled the number of patients' data, the error would be
 | Mean Squared Error (MSE) | The average of the squared sampling errors over many samples, used to measure the accuracy of the estimate | Measure of how much our estimated wait differs from the true average wait time |
 | Root Mean Squared Error (RMSE) | The square root of MSE, it converts MSE back into the original units and makes it easier to interpret | The size of the estimation error, measured in minutes of wait time |
 
-Taking a closer look at the MSE forumula:
+Taking a closer look at the MSE formula:
 $$\begin{align*}
 \text{MSE} &= \text{average of } (\underset{\hat{\theta}_i}{\textrm{mean from sample }i} - \underset{\theta\vphantom{\hat{\theta}}}{\textrm{true mean}\vphantom{p}})^2 \\
 &=\frac{1}{R}\sum_{i=1}^R (\hat{\theta}_i - \theta)^2     \end{align*}$$
-We square the errors so that positive and negative values do not cancel out. But, another issue comes which is the units, since it becomes minutes squared, we take the square root (RMSE) to convert the error back ro minutes. This will be more clear later on. 
+We square the errors so that positive and negative values do not cancel out. But, another issue comes which is the units, since it becomes minutes squared, we take the square root (RMSE) to convert the error back to minutes. This will be more clear later on. 
 
 ## How should we model the wait times?
 To model patient wait times, we will use the gamma distribution, which is a continuous probability distribution used to represent waiting times or time until an event happens. The continuous probability distribution simply describes the outcomes that can take on any value within a range.
@@ -80,10 +80,10 @@ plt.title('Distribution of Wait Times')
 plt.legend()
 plt.show()
 ```
-You can see the histogram has the shape we expeected, with most patients having shorter wait times, while a few having longer wait times. 
+You can see the histogram has the shape we expected, with most patients having shorter wait times, while a few having longer wait times. 
 
 ## Begin simulation with one sample 
-First, lets recreate the clinic's original sample of 100 patients wait time. We can then compare the sample's average wait time to the true average wait time (calculated earlier as the mean, 15 minutes).
+First, let's recreate the clinic's original sample of 100 patients wait time. We can then compare the sample's average wait time to the true average wait time (calculated earlier as the mean, 15 minutes).
 ```{python}
 sim1 = rng.gamma(shape, scale, size=100)  # testing for one sample of 100 patients' wait times 
 
@@ -141,7 +141,7 @@ The table shows that MSE decreases as sample size increases. So, with larger sam
 plt.close()
 plt.plot(results_df['n'], results_df['MSE'], marker='o')
 plt.xlabel('Sample Size')
-plt.ylabel('Mean Squared Error (minutes squared)')
+plt.ylabel('Mean Squared Error (minutes$^2$)')
 plt.title('MSE versus Sample Size')
 plt.show()
 ```
@@ -150,12 +150,12 @@ The graph confirms the pattern shown in the table. As the sample size (n) increa
 On the original plot, the curve drops quickly and then flattens, so it's hard to see a rule. Putting both axes on a log scale turns the curve into a straight line.
 ```{python}
 plt.close()
-plt.plot(results_df['n'], results_df['MSE'], marker='o', label='Simulated MSE')
+plt.plot(results_df['n'], results_df['MSE'], marker='o', label='Simulated RMSE')
 plt.xscale('log')
 plt.yscale('log')
 plt.xlabel('Sample Size (log scale)')
-plt.ylabel('Mean Squared Error (minutes squared) (log scale)')
-plt.title('MSE versus Sample Size')
+plt.ylabel('Root Mean Squared Error (minutes log scale)')
+plt.title('RMSE versus Sample Size')
 plt.legend()
 plt.show()
 ```
@@ -172,10 +172,16 @@ The first observations collected helped improve the estimate. However, as more d
 
 From the table we saw that the MSE decreases approximately as 1/n. But because it's measured in minutes squared, this can be difficult to interpret. So, to fix that, we take the square root of the MSE, which gives us the RMSE that we converted to. 
 
-Taking the square root changes the relationship from 1/n to 1/\sqrt{n}\,meaning that the error decreases more slowly than the sample size increases. For example, doubling the sample size (100 to 200 patients) only reduces the error by about 29%, not 50%.
+Taking the square root changes the relationship from 1/n to 1/\sqrt{n}\, meaning that the error decreases more slowly than the sample size increases. For example, from our table doubling the sample size (100 to 200 patients) only reduces the error by about 29%, not 50%. However, if you quadruple the size then the error would be dropped down by around 50%.
 
 ```{python}
-# shows the error for 100 patients wait time to 200 and 400
+# display the results for both mse and rmse 
+results_df['RMSE'] = np.sqrt(results_df['MSE'])
+
+results_df.head()
+```
+```{python}
+# shows the error for 100 patients wait time to 200 and 400 by percentage 
 for n1, n2 in [(100, 200), (100, 400)]:
     rmse1 = np.sqrt(np.mean(sim_errors(n1)**2)) # rmse = root mean squared error
     rmse2 = np.sqrt(np.mean(sim_errors(n2)**2))
