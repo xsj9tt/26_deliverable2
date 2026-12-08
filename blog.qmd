@@ -24,9 +24,12 @@ They think that if they doubled the number of patients' data, the error would be
 | Root Mean Squared Error (RMSE) | The square root of MSE, it converts MSE back into the original units and makes it easier to interpret | The size of the estimation error, measured in minutes of wait time |
 
 Taking a closer look at the MSE formula:
-$$\begin{align*}
+$$
+\begin{align*}
 \text{MSE} &= \text{average of } (\underset{\hat{\theta}_i}{\textrm{mean from sample }i} - \underset{\theta\vphantom{\hat{\theta}}}{\textrm{true mean}\vphantom{p}})^2 \\
-&=\frac{1}{R}\sum_{i=1}^R (\hat{\theta}_i - \theta)^2     \end{align*}$$
+&=\frac{1}{R}\sum_{i=1}^R (\hat{\theta}_i - \theta)^2     
+\end{align*}
+$$
 We square the errors so that positive and negative values do not cancel out. But, another issue comes which is the units, since it becomes minutes squared, we take the square root (RMSE) to convert the error back to minutes. This will be more clear later on. 
 
 ## How should we model the wait times?
@@ -41,12 +44,14 @@ In this case, we will assume the clinic's wait times follow a gamma distribution
 * Scale (θ) = 7.5 minutes 
 
 Some other useful information we can get from the parameters are: 
+
 | Quantity | Value | What it tells us |
-|:-----|:-----------|:---------------|
-| Mean E[X] | k x θ = 15 minutes | The average patient wait time is 15 minutes |
-| Variance (β) | k x θ^2 = 112.5 min^2 | Patients wait time variability, for example, a larger numbers tells us that patients wait times are more spread out |
-| Standard Deviation | \sqrt{β} = 10.6 minutes | A patients wait time differs from the mean by 10.6 minutes |
-| Mode | (k-1) x θ = 7.5 minutes | The most common wait time is 7.5 minutes |
+|:---------|:------|:-----------------|
+| Mean, $E[X]$ | $k\theta = 2 \times 7.5 = 15$ minutes | The average patient wait time is 15 minutes. |
+| Variance, $\sigma^2$ | $k\theta^2 = 112.5$ min$^2$ | How spread out the wait times are. A larger value means wait times vary more. |
+| Standard deviation, $\sigma$ | $\sqrt{112.5} \approx 10.6$ minutes | Patient's wait differs from the mean by about 10.6 minutes. |
+| Mode | $(k-1)\theta = 7.5$ minutes | The most common wait time is 7.5 minutes. |
+
 With all this information, we can conclude that the distribution is right-skewed. The mode is 7.5 minutes, while the mean is 15 minutes. Since the mean is larger than the mode, there are some patients with much longer wait times than average. These longer waits increase the variability in the data and pull the average upward, even though most patients experience shorter wait times.
 
 ## Setting up the simulation
